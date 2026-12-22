@@ -66,10 +66,7 @@ test('both homepage themes fit phones, tablets and desktop', async ({
       await expect(theme(page)).toHaveCount(1);
       await expect(theme(page)).toHaveText('');
       await expect(theme(page)).toHaveCSS('width', '44px');
-      await expect(theme(page).locator('svg').first()).toHaveCSS(
-        'width',
-        '20px',
-      );
+      await expect(theme(page).locator('svg')).toHaveCSS('width', '20px');
       await expect(theme(page)).toBeInViewport({ ratio: 1 });
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
@@ -100,28 +97,36 @@ test('the desktop theme control stays beside the language picker on scroll', asy
   await expectTheme(page, 'Dark');
 });
 
-test('the sky rises only on a switch and settles after a reversal', async ({
+test('only the sky opacity fades and a second switch reverses it', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?theme=dark');
   await expectTheme(page, 'Dark');
-  const moving = () =>
-    sky(page).evaluate((el) => el.getAnimations({ subtree: true }).length > 0);
-  expect(await moving()).toBe(false);
+  const transitions = () =>
+    sky(page).evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .map((animation) =>
+          animation instanceof CSSTransition
+            ? animation.transitionProperty
+            : animation.id,
+        ),
+    );
+  expect(await transitions()).toEqual([]);
   await theme(page).click();
-  await expect.poll(moving).toBe(true);
+  await expect.poll(transitions).toEqual(['opacity']);
   await theme(page).click();
   await expectTheme(page, 'Dark');
-  await expect.poll(moving).toBe(false);
+  await expect.poll(transitions).toEqual([]);
   await expect(page).toHaveURL('/?theme=dark');
   await theme(page).click();
   await expectTheme(page, 'Light');
-  await expect.poll(moving).toBe(false);
+  await expect.poll(transitions).toEqual([]);
   await theme(page).click();
-  await expect.poll(moving).toBe(true);
+  await expect.poll(transitions).toEqual(['opacity']);
   await expectTheme(page, 'Dark');
-  await expect.poll(moving).toBe(false);
+  await expect.poll(transitions).toEqual([]);
   await expect(sky(page)).toHaveAttribute('data-night', 'true');
 });
 

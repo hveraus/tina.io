@@ -7,8 +7,6 @@ import { ICON_BUTTON } from '@/component/styles/buttons';
 import { DECOR } from '@/component/styles/typography';
 
 const useNightSky = () => useSearchParams().get('theme') === 'dark';
-const glyph =
-  'absolute motion-safe:transition-[opacity,rotate,scale] motion-safe:duration-500';
 
 /** Keep the experiment in the URL so a reviewer can share either version. */
 const togglePreview = () => {
@@ -24,22 +22,16 @@ const togglePreview = () => {
 export const HomeThemeButton = () => {
   const dark = useNightSky();
   const action = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  const Icon = dark ? Sun : MoonStar;
   return (
     <button
       type="button"
       aria-label={action}
       title={action}
-      className={`${ICON_BUTTON} relative`}
+      className={ICON_BUTTON}
       onClick={togglePreview}
     >
-      <MoonStar
-        aria-hidden="true"
-        className={`${glyph} ${dark ? 'rotate-45 scale-50 opacity-0' : ''}`}
-      />
-      <Sun
-        aria-hidden="true"
-        className={`${glyph} ${dark ? '' : '-rotate-90 scale-50 opacity-0'}`}
-      />
+      <Icon aria-hidden="true" />
     </button>
   );
 };
@@ -54,13 +46,12 @@ export const HomeSky = () => {
     if (root.classList.contains('dark') === dark) {
       return;
     }
-    // Follow the actual daylight, even if the visitor reverses midway. With
-    // reduced motion or a shared link the sky is already at its endpoint.
+    // Switch text contrast halfway through the fade, even on a quick reversal.
     const daylight = getComputedStyle(sky.current, '::after');
     let frame = 0;
     const updateInk = () => {
-      const afterDusk = Number(daylight.opacity) < 0.5;
-      if (afterDusk === dark || daylight.content === 'none') {
+      const nightVisible = Number(daylight.opacity) < 0.5;
+      if (nightVisible === dark || daylight.content === 'none') {
         root.classList.toggle('dark', dark);
       } else {
         frame = requestAnimationFrame(updateInk);
@@ -83,27 +74,6 @@ export const HomeSky = () => {
       aria-hidden="true"
       className={DECOR.homeSky}
       data-night={dark}
-    >
-      <div data-stars="" className="absolute inset-0">
-        <Glint className="left-0 size-2 xl:left-6 xl:size-3 2xl:left-1/12" />
-        <Glint className="hidden left-1/4 size-2 xl:block" />
-        <Glint className="hidden left-1/2 size-5 md:block" />
-        <Glint className="hidden left-7/12 size-2 md:block" />
-        <Glint className="hidden left-5/6 size-3 md:block" />
-        <Glint className="right-5 size-2 md:left-11/12" />
-      </div>
-    </div>
+    />
   );
 };
-
-/** Four tapered rays, with a small halo of scattered light. */
-const Glint = ({ className }: { className: string }) => (
-  <svg
-    aria-hidden="true"
-    viewBox="-10 -10 20 20"
-    className={`absolute top-3/4 fill-current ${className}`}
-  >
-    <circle r="8" opacity=".08" />
-    <path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" />
-  </svg>
-);

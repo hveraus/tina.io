@@ -390,7 +390,7 @@ export const DECOR = {
   imageFrame: 'decor-image-frame',
   /** The sky glow behind quote and carousel blocks: 50% in light, hidden in dark. */
   skyGlow: 'decor-sky-glow',
-  /** The homepage sky, including the brief twilight between light and dark. */
+  /** A short crossfade between the homepage's day and night backgrounds. */
   homeSky: 'decor-home-sky',
   /** The customer logo strip: as drawn in light, all near-white in dark. */
   logoStrip: 'decor-logo-strip',
