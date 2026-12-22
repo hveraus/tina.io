@@ -1,8 +1,7 @@
 'use client';
 
-import { Moon, Sun } from 'lucide-react';
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
-import { SegmentedToggle } from '@/component/ui/SegmentedToggle';
+import { ThemeSwitcher } from '@/component/ui/ThemeSwitcher';
 import {
   applyMode,
   chooseMode,
@@ -29,21 +28,12 @@ export const ModeToggle = () => {
     }
   }, [mode]);
 
-  // Leaving /design leaves nothing dark: only /design has a mode.
+  // Leave the next page in charge of its own theme.
   useBrowserLayoutEffect(() => clearMode, []);
 
   return (
     <div className="min-w-0 max-w-48 flex-1 lg:mx-3 lg:max-w-none lg:flex-none">
-      <SegmentedToggle<Mode>
-        label="Color theme"
-        options={[
-          { value: 'light', label: 'Light', icon: <Sun className="size-4" /> },
-          { value: 'dark', label: 'Dark', icon: <Moon className="size-4" /> },
-        ]}
-        value={mode}
-        onChange={chooseMode}
-        fill
-      />
+      <ThemeSwitcher value={mode} onChange={chooseMode} />
     </div>
   );
 };
