@@ -698,20 +698,39 @@ pre.prism-code.language-json {
 @utility decor-sky-glow {
   opacity: var(--decor-glow-opacity);
 }
-/* Fade the daylight wash over the stationary night sky. */
+/* The night image includes the navy gradient. Lighten keeps that gradient
+   stationary while the brighter stars move above it. */
 @utility decor-home-sky {
-  @apply fixed inset-0 -z-10 pointer-events-none;
-  background-image: var(--decor-night-sky);
-  background-size: cover;
-  background-position: center bottom;
+  @apply fixed inset-0 -z-10 overflow-hidden pointer-events-none;
+  background-image: var(--decor-night-base);
 
+  &::before,
   &::after {
-    @apply absolute inset-0 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-in-out;
+    @apply absolute inset-0;
     content: '';
+  }
+  &::before {
+    @apply bg-cover bg-bottom mix-blend-lighten transition-transform duration-1000 ease-in-out;
+    background-image: var(--decor-night-sky);
+    transform: translateY(30%);
+  }
+  &::after {
+    /* Let the stars descend before daylight covers them. */
+    @apply transition-opacity duration-300 ease-in-out delay-500;
     background: var(--decor-day-sky) top / 100% 100% no-repeat;
   }
+  &[data-night='true']::before {
+    transform: translateY(0);
+  }
   &[data-night='true']::after {
+    @apply delay-0;
     opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:not([data-preview-motion])::before,
+    &:not([data-preview-motion])::after {
+      transition: none;
+    }
   }
 }
 @utility decor-logo-strip {

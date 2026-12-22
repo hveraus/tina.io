@@ -6,7 +6,16 @@ import { useLayoutEffect, useRef } from 'react';
 import { ICON_BUTTON } from '@/component/styles/buttons';
 import { DECOR } from '@/component/styles/typography';
 
-const useNightSky = () => useSearchParams().get('theme') === 'dark';
+const useHomeTheme = () => {
+  const params = useSearchParams();
+  return {
+    dark: params.get('theme') === 'dark',
+    // Embedded preview browsers can request reduced motion for every page.
+    previewMotion:
+      process.env.NODE_ENV === 'development' &&
+      params.get('previewMotion') === '1',
+  };
+};
 
 /** Keep the experiment in the URL so a reviewer can share either version. */
 const togglePreview = () => {
@@ -20,7 +29,7 @@ const togglePreview = () => {
 };
 
 export const HomeThemeButton = () => {
-  const dark = useNightSky();
+  const { dark } = useHomeTheme();
   const action = dark ? 'Switch to light mode' : 'Switch to dark mode';
   const Icon = dark ? Sun : MoonStar;
   return (
@@ -38,7 +47,7 @@ export const HomeThemeButton = () => {
 
 /** One backdrop for both navigation layouts, independent of the guide preference. */
 export const HomeSky = () => {
-  const dark = useNightSky();
+  const { dark, previewMotion } = useHomeTheme();
   const sky = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -74,6 +83,7 @@ export const HomeSky = () => {
       aria-hidden="true"
       className={DECOR.homeSky}
       data-night={dark}
+      data-preview-motion={previewMotion || undefined}
     />
   );
 };

@@ -655,6 +655,7 @@
   --decor-glow-opacity: 0.5;
   /* The home sky keeps both endpoints available while the foreground switches. */
   --decor-day-sky: var(--sky-wash);
+  --decor-night-base: var(--night-veil), var(--night-fade);
   --decor-night-sky: var(--night-veil), var(--night-sky), var(--night-fade);
   --logo-strip-filter: none;
   /* Pricing plan cards: no fill in light (a shadow draws them), a hover

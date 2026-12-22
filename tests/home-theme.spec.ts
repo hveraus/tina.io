@@ -97,37 +97,58 @@ test('the desktop theme control stays beside the language picker on scroll', asy
   await expectTheme(page, 'Dark');
 });
 
-test('only the sky opacity fades and a second switch reverses it', async ({
+test('stars descend before daylight covers them and rise into the night sky', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?theme=dark');
   await expectTheme(page, 'Dark');
-  const transitions = () =>
-    sky(page).evaluate((el) =>
-      el
-        .getAnimations({ subtree: true })
-        .map((animation) =>
-          animation instanceof CSSTransition
-            ? animation.transitionProperty
-            : animation.id,
-        ),
-    );
-  expect(await transitions()).toEqual([]);
+  const moving = () =>
+    sky(page).evaluate((el) => el.getAnimations({ subtree: true }).length > 0);
+  // Check the actual star layer while the daylight wash is mostly transparent.
+  const visibleOffset = () =>
+    sky(page).evaluate((el) => {
+      const stars = getComputedStyle(el, '::before');
+      const day = getComputedStyle(el, '::after');
+      if (
+        Number(day.opacity) > 0.25 ||
+        !stars.backgroundImage.includes('night-sky.png')
+      ) {
+        return null;
+      }
+      return new DOMMatrixReadOnly(stars.transform).m42 / el.clientHeight;
+    });
+  expect(await moving()).toBe(false);
+  expect(await visibleOffset()).toBe(0);
   await theme(page).click();
-  await expect.poll(transitions).toEqual(['opacity']);
-  await theme(page).click();
-  await expectTheme(page, 'Dark');
-  await expect.poll(transitions).toEqual([]);
-  await expect(page).toHaveURL('/?theme=dark');
-  await theme(page).click();
+  await expect.poll(visibleOffset, { intervals: [50] }).toBeGreaterThan(0.1);
   await expectTheme(page, 'Light');
-  await expect.poll(transitions).toEqual([]);
+  await expect.poll(moving).toBe(false);
+  expect(await visibleOffset()).toBeNull();
   await theme(page).click();
-  await expect.poll(transitions).toEqual(['opacity']);
+  await expect.poll(visibleOffset, { intervals: [50] }).toBeGreaterThan(0.1);
   await expectTheme(page, 'Dark');
-  await expect.poll(transitions).toEqual([]);
+  await expect.poll(moving).toBe(false);
+  expect(await visibleOffset()).toBe(0);
+});
+
+test('a second switch reverses the stars without changing the final theme', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=dark');
+  await expectTheme(page, 'Dark');
+  await theme(page).click();
+  await expect(sky(page)).toHaveAttribute('data-night', 'false');
+  await theme(page).click();
+  await expectTheme(page, 'Dark');
+  await expect
+    .poll(() =>
+      sky(page).evaluate((el) => el.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0);
   await expect(sky(page)).toHaveAttribute('data-night', 'true');
+  await expect(page).toHaveURL('/?theme=dark');
 });
 
 test('keyboard switching respects reduced motion and keeps focus', async ({
