@@ -31,16 +31,22 @@ const togglePreview = () => {
 export const HomeThemeButton = () => {
   const { dark } = useHomeTheme();
   const action = dark ? 'Switch to light mode' : 'Switch to dark mode';
-  const Icon = dark ? Sun : MoonStar;
   return (
     <button
       type="button"
       aria-label={action}
       title={action}
-      className={ICON_BUTTON}
+      className={`${ICON_BUTTON} relative`}
       onClick={togglePreview}
     >
-      <Icon aria-hidden="true" />
+      <MoonStar
+        aria-hidden="true"
+        className={dark ? 'opacity-0' : 'opacity-100'}
+      />
+      <Sun
+        aria-hidden="true"
+        className={`absolute ${dark ? 'opacity-100' : 'opacity-0'}`}
+      />
     </button>
   );
 };
@@ -49,26 +55,37 @@ export const HomeThemeButton = () => {
 export const HomeSky = () => {
   const { dark, previewMotion } = useHomeTheme();
   const sky = useRef<HTMLDivElement>(null);
+  const previous = useRef(dark);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
-    if (root.classList.contains('dark') === dark) {
+    root.classList.toggle('dark', dark);
+    const changed = previous.current !== dark;
+    previous.current = dark;
+    if (
+      !changed ||
+      (!previewMotion &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
       return;
     }
-    // Switch text contrast halfway through the fade, even on a quick reversal.
-    const daylight = getComputedStyle(sky.current, '::after');
-    let frame = 0;
-    const updateInk = () => {
-      const nightVisible = Number(daylight.opacity) < 0.5;
-      if (nightVisible === dark || daylight.content === 'none') {
-        root.classList.toggle('dark', dark);
-      } else {
-        frame = requestAnimationFrame(updateInk);
-      }
+    // Apply both changes before the next paint so reversing the switch
+    // continues from the current colors. Restore normal hover timing after.
+    root.setAttribute('data-home-fade', '');
+    const animations = sky.current.getAnimations({ subtree: true });
+    let active = true;
+    Promise.allSettled(animations.map((animation) => animation.finished)).then(
+      () => {
+        if (active) {
+          root.removeAttribute('data-home-fade');
+        }
+      },
+    );
+    return () => {
+      active = false;
+      root.removeAttribute('data-home-fade');
     };
-    updateInk();
-    return () => cancelAnimationFrame(frame);
-  }, [dark]);
+  }, [dark, previewMotion]);
 
   useLayoutEffect(
     () => () => {
@@ -84,6 +101,8 @@ export const HomeSky = () => {
       className={DECOR.homeSky}
       data-night={dark}
       data-preview-motion={previewMotion || undefined}
-    />
+    >
+      <div data-stars="" />
+    </div>
   );
 };

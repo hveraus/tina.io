@@ -66,7 +66,10 @@ test('both homepage themes fit phones, tablets and desktop', async ({
       await expect(theme(page)).toHaveCount(1);
       await expect(theme(page)).toHaveText('');
       await expect(theme(page)).toHaveCSS('width', '44px');
-      await expect(theme(page).locator('svg')).toHaveCSS('width', '20px');
+      await expect(theme(page).locator('svg.opacity-100')).toHaveCSS(
+        'width',
+        '20px',
+      );
       await expect(theme(page)).toBeInViewport({ ratio: 1 });
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
@@ -97,7 +100,88 @@ test('the desktop theme control stays beside the language picker on scroll', asy
   await expectTheme(page, 'Dark');
 });
 
-test('stars descend before daylight covers them and rise into the night sky', async ({
+test('dark homepage cards stay solid and borderless, including on hover', async ({
+  page,
+}) => {
+  await page.goto('/?theme=dark');
+  await expectTheme(page, 'Dark');
+  const cards = page.locator('main :is(.surface-glass, .surface-frosted)');
+  await expect(cards.first()).toBeVisible();
+  const unexpectedStyles = await cards.evaluateAll((elements) =>
+    elements
+      .filter((card) => {
+        const css = getComputedStyle(card);
+        return (
+          css.backgroundColor === 'rgba(0, 0, 0, 0)' ||
+          css.boxShadow !== 'none' ||
+          css.borderWidth !== '0px'
+        );
+      })
+      .map((card) => card.textContent.slice(0, 40)),
+  );
+  expect(unexpectedStyles).toEqual([]);
+  const pageFill = await page
+    .locator('main')
+    .evaluate(
+      (el) => getComputedStyle(el.closest('.surface-page')).backgroundColor,
+    );
+  await expect(page.locator('#tinadocs [data-feature-hexagon]')).toHaveCSS(
+    'color',
+    pageFill,
+  );
+  const featured = page
+    .locator('main div.surface-glass.hover\\:surface-card')
+    .first();
+  await featured.hover();
+  await expect(featured).toHaveCSS('box-shadow', 'none');
+});
+
+test('homepage colors fade with the sky in both directions', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expectTheme(page, 'Light');
+  const sample = () =>
+    sky(page).evaluate((el) => {
+      const css = (selector: string) =>
+        getComputedStyle(document.querySelector(selector));
+      return {
+        daylight: Number(getComputedStyle(el, '::after').opacity),
+        colors: [
+          css('main .role-body').color,
+          css('.command-field').backgroundColor,
+          css('.role-page-title').backgroundImage,
+          css('.surface-cloud-banner').backgroundImage,
+          css('main .surface-glass').backgroundColor,
+        ],
+      };
+    });
+  let before = await sample();
+  for (const mode of ['Dark', 'Light'] as const) {
+    await theme(page).click();
+    let midway: Awaited<ReturnType<typeof sample>>;
+    await expect
+      .poll(
+        async () => {
+          midway = await sample();
+          return midway.daylight > 0.2 && midway.daylight < 0.8;
+        },
+        { intervals: [50] },
+      )
+      .toBe(true);
+    await expectTheme(page, mode);
+    await expect(page.locator('html')).not.toHaveAttribute('data-home-fade');
+    const settled = await sample();
+    midway.colors.forEach((color, index) => {
+      expect(color).not.toBe(before.colors[index]);
+      expect(color).not.toBe(settled.colors[index]);
+    });
+    before = settled;
+  }
+});
+
+test('stars fade as they descend and brighten as they rise', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -105,31 +189,41 @@ test('stars descend before daylight covers them and rise into the night sky', as
   await expectTheme(page, 'Dark');
   const moving = () =>
     sky(page).evaluate((el) => el.getAnimations({ subtree: true }).length > 0);
-  // Check the actual star layer while the daylight wash is mostly transparent.
-  const visibleOffset = () =>
+  const starState = () =>
     sky(page).evaluate((el) => {
-      const stars = getComputedStyle(el, '::before');
+      const stars = getComputedStyle(
+        el.querySelector('[data-stars]'),
+        '::before',
+      );
       const day = getComputedStyle(el, '::after');
-      if (
-        Number(day.opacity) > 0.25 ||
-        !stars.backgroundImage.includes('night-sky.png')
-      ) {
-        return null;
-      }
-      return new DOMMatrixReadOnly(stars.transform).m42 / el.clientHeight;
+      return {
+        offset: new DOMMatrixReadOnly(stars.transform).m42 / el.clientHeight,
+        opacity: Number(stars.opacity),
+        visible:
+          Number(day.opacity) < 0.25 &&
+          stars.backgroundImage.includes('night-sky.png'),
+      };
     });
+  const isFadingInView = async () => {
+    const { offset, opacity, visible } = await starState();
+    return visible && offset > 0 && opacity > 0 && opacity < 1;
+  };
+  // The mask stays on the stationary layer while its pseudo-element moves.
+  const mask = sky(page).locator('[data-stars]');
+  await expect(mask).toHaveCSS('mask-image', /25%[^%]+50%/);
+  await expect(mask).toHaveCSS('transform', 'none');
   expect(await moving()).toBe(false);
-  expect(await visibleOffset()).toBe(0);
+  expect(await starState()).toEqual({ offset: 0, opacity: 1, visible: true });
   await theme(page).click();
-  await expect.poll(visibleOffset, { intervals: [50] }).toBeGreaterThan(0.1);
+  await expect.poll(isFadingInView, { intervals: [50] }).toBe(true);
   await expectTheme(page, 'Light');
   await expect.poll(moving).toBe(false);
-  expect(await visibleOffset()).toBeNull();
+  expect(await starState()).toMatchObject({ opacity: 0, visible: false });
   await theme(page).click();
-  await expect.poll(visibleOffset, { intervals: [50] }).toBeGreaterThan(0.1);
+  await expect.poll(isFadingInView, { intervals: [50] }).toBe(true);
   await expectTheme(page, 'Dark');
   await expect.poll(moving).toBe(false);
-  expect(await visibleOffset()).toBe(0);
+  expect(await starState()).toEqual({ offset: 0, opacity: 1, visible: true });
 });
 
 test('a second switch reverses the stars without changing the final theme', async ({
@@ -160,6 +254,7 @@ test('keyboard switching respects reduced motion and keeps focus', async ({
   await theme(page).focus();
   await page.keyboard.press('Enter');
   await expectTheme(page, 'Dark');
+  await expect(page.locator('html')).not.toHaveAttribute('data-home-fade');
   await expect(theme(page)).toBeFocused();
   expect(
     await sky(page).evaluate(
