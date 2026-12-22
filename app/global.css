@@ -653,6 +653,20 @@
   /* Pictures: the sky glow behind quotes and carousels, and the customer
      logo strip. */
   --decor-glow-opacity: 0.5;
+  /* The home sky keeps both endpoints available while the foreground switches. */
+  --decor-day-sky: var(--sky-wash);
+  --decor-night-sky: var(--night-veil), var(--night-sky), var(--night-fade);
+  --decor-zenith: var(--neutral-950);
+  --decor-starlight: var(--orange-50);
+  --decor-twilight:
+    radial-gradient(ellipse 32% 5% at 69% 77%, var(--orange-100), transparent 95%),
+    radial-gradient(ellipse 64% 23% at 69% 77%, var(--orange-300) 6%, transparent 88%),
+    linear-gradient(
+      var(--navy-900) 12%,
+      var(--blue-900) 48%,
+      color-mix(in oklab, var(--orange-300) 35%, var(--blue-900)) 77%,
+      var(--navy-900) 95%
+    );
   --logo-strip-filter: none;
   /* Pricing plan cards: no fill in light (a shadow draws them), a hover
      wash, a muted card. */

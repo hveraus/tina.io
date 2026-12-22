@@ -41,7 +41,7 @@ import {
 import { saveLocaleToCookie } from '@/utils/locale';
 import { shouldPrefetchLink } from '@/utils/shouldPrefetchLink';
 import AdminLink from './AdminLink';
-import { HomeThemePreview } from './HomeThemePreview';
+import { HomeSky, HomeThemeButton } from './HomeThemePreview';
 import { Button, LinkButton } from './ui/Button';
 
 // Dynamic imports for modals - only loaded when modal is opened
@@ -684,17 +684,13 @@ const DesktopNavMenu = ({
   pathName,
 }: DesktopNavMenuProps) => {
   return (
-    <nav
-      className={`w-full mx-auto flex items-center justify-between ${themeControl ? 'max-w-(--breakpoint-2xl) gap-4' : 'max-w-7xl'}`}
-    >
+    <nav className="w-full max-w-7xl mx-auto flex items-center justify-between gap-3">
       <Link href={'/'} className="min-w-0">
         <TinaIoLogoSvg
           className={`flex items-center h-auto max-w-full fill-current ${INK.brand}`}
         />
       </Link>
-      <ul
-        className={`flex items-end justify-center mt-2 ${themeControl ? 'shrink-0 gap-1 2xl:gap-4' : 'gap-4'}`}
-      >
+      <ul className="flex shrink-0 gap-4 items-end justify-center mt-2">
         {navItems.map((item, index) => {
           return desktopNavItemMapper(item, pathName, {
             index,
@@ -707,9 +703,7 @@ const DesktopNavMenu = ({
           });
         })}
       </ul>
-      <div
-        className={`flex items-center shrink-0 ${themeControl ? 'gap-3 2xl:gap-4' : 'gap-4'}`}
-      >
+      <div className="flex items-center gap-4 shrink-0">
         <LinkButton link={'https://app.tina.io'} level="secondary">
           My TinaCloud
         </LinkButton>
@@ -749,11 +743,9 @@ export function AppNavBar({ sticky = true }) {
   const pathName = usePathname();
   // Next rewrites the public root to the CMS home page.
   const themeControl = (pathName === '/' || pathName === '/home') && (
-    <div className="h-12 w-36 shrink-0 sm:w-44 xl:max-2xl:w-40">
-      <Suspense fallback={null}>
-        <HomeThemePreview />
-      </Suspense>
-    </div>
+    <Suspense fallback={<span className="size-11" />}>
+      <HomeThemeButton />
+    </Suspense>
   );
 
   useEffect(() => {
@@ -866,10 +858,13 @@ export function AppNavBar({ sticky = true }) {
 
   return (
     <>
+      {themeControl && (
+        <Suspense fallback={null}>
+          <HomeSky />
+        </Suspense>
+      )}
       <header ref={navRef} className={`relative w-full`}>
-        <div
-          className={`flex xl:hidden w-full py-4 pl-4 items-center justify-between ${themeControl ? 'pr-16 gap-4' : 'pr-18 gap-6'}`}
-        >
+        <div className="flex xl:hidden w-full py-4 pl-4 pr-18 items-center justify-between gap-6">
           <MobileNavMenu
             navItems={navItems}
             openModal={openModal}
@@ -883,7 +878,7 @@ export function AppNavBar({ sticky = true }) {
             stuck && sticky
               ? `xl:fixed shadow-sm bg-linear-to-r ${SURFACE.navGlass} backdrop-blur-sm animate-slide-in top-0 p-4`
               : `translate-y-2 px-4 pt-4 pb-6`
-          } z-40 w-full ${themeControl ? '2xl:px-10' : 'lg:px-10'} hidden xl:flex items-center justify-between`}
+          } z-40 w-full lg:px-10 hidden xl:flex items-center justify-between`}
         >
           <DesktopNavMenu
             themeControl={themeControl}

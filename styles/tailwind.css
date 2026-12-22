@@ -274,6 +274,11 @@ pre.prism-code.language-json {
   background-size: var(--surface-page-wash-size);
   background-position: var(--surface-page-wash-position);
   background-attachment: fixed;
+  /* Keep the fixed sky behind the page content, even when the header sticks. */
+  &:has(.decor-home-sky) {
+    isolation: isolate;
+    background-image: none;
+  }
 }
 /* The page colour without the wash, for the plain ground under a sky band
    (/design below its map). Fill only, so the roles inside keep their inks. */
@@ -692,6 +697,92 @@ pre.prism-code.language-json {
 }
 @utility decor-sky-glow {
   opacity: var(--decor-glow-opacity);
+}
+/* From back to front: the rising night sky, the last light on the horizon,
+   and the daytime wash. Transitions also run in reverse on the way to dawn. */
+@utility decor-home-sky {
+  @apply fixed inset-0 -z-10 overflow-hidden pointer-events-none;
+  background-color: var(--decor-zenith);
+  color: var(--decor-starlight);
+
+  &::before,
+  &::after {
+    @apply absolute inset-0;
+    content: '';
+  }
+  &::before {
+    background-image: var(--decor-night-sky);
+    background-size: cover;
+    background-position: center bottom;
+    translate: 0 24%;
+  }
+  & [data-stars] {
+    background-image: var(--decor-twilight);
+    transform-origin: top;
+  }
+  & svg {
+    filter: drop-shadow(0 0 0.25rem currentColor);
+  }
+  &::after {
+    background: var(--decor-day-sky) top / 100% 100% no-repeat;
+  }
+  &[data-night='true'] {
+    &::before {
+      translate: 0 0;
+    }
+    & svg {
+      translate: 2vw -48vh;
+    }
+    & svg:nth-child(even) {
+      translate: 1vw -28vh;
+    }
+    & svg:nth-child(3n) {
+      translate: 3vw -60vh;
+    }
+    & [data-stars] {
+      /* The horizon sinks a little as the first stars rise. */
+      scale: 1 1.08;
+    }
+    & [data-stars],
+    &::after {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      transition: translate 1.5s ease-in-out;
+    }
+    & [data-stars] {
+      transition: opacity 850ms ease-in-out, scale 1.2s ease-out;
+    }
+    & svg {
+      transition: translate 1.2s ease-in-out;
+    }
+    &::after {
+      transition: opacity 720ms cubic-bezier(0.64, 0, 0.35, 1) 480ms;
+    }
+    &[data-night='true'] {
+      &::before {
+        transition: translate 1.8s cubic-bezier(0.22, 0.55, 0.25, 1) 180ms;
+      }
+      & [data-stars] {
+        transition: opacity 1.25s ease-in-out 280ms, scale 1.5s ease-in;
+      }
+      & svg {
+        transition: translate 1.65s cubic-bezier(0.22, 0.55, 0.25, 1) 200ms;
+      }
+      & svg:nth-child(even) {
+        transition-delay: 360ms;
+      }
+      & svg:nth-child(5) {
+        transition-delay: 480ms;
+      }
+      &::after {
+        transition: opacity 640ms cubic-bezier(0.64, 0, 0.35, 1);
+      }
+    }
+  }
 }
 @utility decor-logo-strip {
   filter: var(--logo-strip-filter);

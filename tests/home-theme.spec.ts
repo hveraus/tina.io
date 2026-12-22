@@ -1,11 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 
+const switchName = /^Switch to (dark|light) mode$/;
 const theme = (page: Page) =>
-  page.locator('header').getByRole('group', { name: 'Color theme' });
+  page.locator('header').getByRole('button', { name: switchName });
+const sky = (page: Page) => page.locator('.decor-home-sky');
 
 const expectTheme = async (page: Page, name: 'Light' | 'Dark') => {
-  await expect(theme(page).getByRole('button', { pressed: true })).toHaveText(
-    name,
+  await expect(theme(page)).toHaveAccessibleName(
+    name === 'Dark' ? 'Switch to light mode' : 'Switch to dark mode',
   );
   await expect
     .poll(() =>
@@ -23,12 +25,12 @@ test('the home preview follows its URL and leaves the guide preference alone', a
   );
   await page.goto('/?ref=review#top');
   await expectTheme(page, 'Light');
-  await theme(page).getByText('Dark').click();
+  await theme(page).click();
   await expectTheme(page, 'Dark');
   await expect(page).toHaveURL('/?ref=review&theme=dark#top');
   await page.reload();
   await expectTheme(page, 'Dark');
-  await theme(page).getByText('Light').click();
+  await theme(page).click();
   await expectTheme(page, 'Light');
   await expect(page).toHaveURL('/?ref=review#top');
   expect(
@@ -44,6 +46,7 @@ test('dark preview ends on navigation and returns with browser Back', async ({
   await page.locator('main a[href="/blog"]').first().click();
   await page.waitForURL('**/blog');
   await expect(theme(page)).toHaveCount(0);
+  await expect(sky(page)).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
   await page.goBack();
   await expectTheme(page, 'Dark');
@@ -54,13 +57,19 @@ test('both homepage themes fit phones, tablets and desktop', async ({
 }) => {
   await page.goto('/');
   for (const name of ['Light', 'Dark'] as const) {
-    await theme(page).getByText(name).click();
+    if (name === 'Dark') {
+      await theme(page).click();
+    }
     await expectTheme(page, name);
     for (const width of [320, 390, 768, 1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(
-        page.getByRole('group', { name: 'Color theme' }),
-      ).toHaveCount(1);
+      await expect(theme(page)).toHaveCount(1);
+      await expect(theme(page)).toHaveText('');
+      await expect(theme(page)).toHaveCSS('width', '44px');
+      await expect(theme(page).locator('svg').first()).toHaveCSS(
+        'width',
+        '20px',
+      );
       await expect(theme(page)).toBeInViewport({ ratio: 1 });
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
@@ -76,7 +85,7 @@ test('the desktop theme control stays beside the language picker on scroll', asy
   await page.goto('/');
   const nav = page
     .locator('header nav')
-    .filter({ has: page.getByRole('group', { name: 'Color theme' }) });
+    .filter({ has: page.getByRole('button', { name: switchName }) });
   const flag = nav.getByRole('button', { name: 'Change language' });
   await expect(flag).toBeVisible();
   const flagBox = await flag.boundingBox();
@@ -87,6 +96,51 @@ test('the desktop theme control stays beside the language picker on scroll', asy
     .poll(() => page.evaluate(() => window.scrollY))
     .toBeGreaterThan(400);
   await expect(theme(page)).toBeInViewport({ ratio: 1 });
-  await theme(page).getByText('Dark').click();
+  await theme(page).click();
   await expectTheme(page, 'Dark');
+});
+
+test('the sky rises only on a switch and settles after a reversal', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=dark');
+  await expectTheme(page, 'Dark');
+  const moving = () =>
+    sky(page).evaluate((el) => el.getAnimations({ subtree: true }).length > 0);
+  expect(await moving()).toBe(false);
+  await theme(page).click();
+  await expect.poll(moving).toBe(true);
+  await theme(page).click();
+  await expectTheme(page, 'Dark');
+  await expect.poll(moving).toBe(false);
+  await expect(page).toHaveURL('/?theme=dark');
+  await theme(page).click();
+  await expectTheme(page, 'Light');
+  await expect.poll(moving).toBe(false);
+  await theme(page).click();
+  await expect.poll(moving).toBe(true);
+  await expectTheme(page, 'Dark');
+  await expect.poll(moving).toBe(false);
+  await expect(sky(page)).toHaveAttribute('data-night', 'true');
+});
+
+test('keyboard switching respects reduced motion and keeps focus', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expectTheme(page, 'Light');
+  await theme(page).focus();
+  await page.keyboard.press('Enter');
+  await expectTheme(page, 'Dark');
+  await expect(theme(page)).toBeFocused();
+  expect(
+    await sky(page).evaluate(
+      (el) => el.getAnimations({ subtree: true }).length,
+    ),
+  ).toBe(0);
+  await page.keyboard.press('Space');
+  await expectTheme(page, 'Light');
+  await expect(theme(page)).toBeFocused();
 });
