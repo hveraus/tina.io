@@ -10,7 +10,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { BiChevronDown, BiLinkExternal, BiMenu } from 'react-icons/bi';
 import { IoMdClose } from 'react-icons/io';
 import { FOCUS_RING, levelOf } from '@/component/styles/buttons';
@@ -41,6 +41,7 @@ import {
 import { saveLocaleToCookie } from '@/utils/locale';
 import { shouldPrefetchLink } from '@/utils/shouldPrefetchLink';
 import AdminLink from './AdminLink';
+import { HomeThemePreview } from './HomeThemePreview';
 import { Button, LinkButton } from './ui/Button';
 
 // Dynamic imports for modals - only loaded when modal is opened
@@ -221,6 +222,7 @@ function isRouteActive(
 }
 
 interface DesktopNavMenuProps {
+  themeControl?: React.ReactNode;
   navItems: NavItem[];
   openModal: (modal: string) => void;
   selectedFlag: string;
@@ -644,12 +646,12 @@ const MobileNavMenu = ({
         }`}
         onClick={toggleMenu}
       ></div>
-      <Link href={'/'}>
+      <Link href={'/'} className="min-w-0">
         <TinaIoLogoSvg
-          className={`flex items-center h-auto fill-current ${INK.brand}`}
+          className={`flex items-center h-auto max-w-full fill-current ${INK.brand}`}
         />
       </Link>
-      <div className="flex space-x-2 gap-2 cursor-pointer">
+      <div className="flex space-x-2 gap-2 cursor-pointer empty:hidden">
         {navItems
           .filter((item) => item._template === modalButtonString)
           .map(
@@ -670,6 +672,7 @@ const MobileNavMenu = ({
 };
 
 const DesktopNavMenu = ({
+  themeControl,
   navItems,
   openModal,
   selectedFlag,
@@ -681,13 +684,17 @@ const DesktopNavMenu = ({
   pathName,
 }: DesktopNavMenuProps) => {
   return (
-    <nav className="w-full max-w-7xl mx-auto flex items-center justify-between">
-      <Link href={'/'}>
+    <nav
+      className={`w-full mx-auto flex items-center justify-between ${themeControl ? 'max-w-(--breakpoint-2xl) gap-4' : 'max-w-7xl'}`}
+    >
+      <Link href={'/'} className="min-w-0">
         <TinaIoLogoSvg
-          className={`flex items-center h-auto fill-current ${INK.brand}`}
+          className={`flex items-center h-auto max-w-full fill-current ${INK.brand}`}
         />
       </Link>
-      <ul className="flex gap-4 items-end justify-center mt-2">
+      <ul
+        className={`flex items-end justify-center mt-2 ${themeControl ? 'shrink-0 gap-1 2xl:gap-4' : 'gap-4'}`}
+      >
         {navItems.map((item, index) => {
           return desktopNavItemMapper(item, pathName, {
             index,
@@ -700,7 +707,9 @@ const DesktopNavMenu = ({
           });
         })}
       </ul>
-      <li className="flex items-center gap-4">
+      <div
+        className={`flex items-center shrink-0 ${themeControl ? 'gap-3 2xl:gap-4' : 'gap-4'}`}
+      >
         <LinkButton link={'https://app.tina.io'} level="secondary">
           My TinaCloud
         </LinkButton>
@@ -717,7 +726,8 @@ const DesktopNavMenu = ({
           )}
         </button>
         <AdminLink />
-      </li>
+        {themeControl}
+      </div>
     </nav>
   );
 };
@@ -737,6 +747,14 @@ export function AppNavBar({ sticky = true }) {
   const navRef = useRef(null);
   const router = useRouter();
   const pathName = usePathname();
+  // Next rewrites the public root to the CMS home page.
+  const themeControl = (pathName === '/' || pathName === '/home') && (
+    <div className="h-12 w-36 shrink-0 sm:w-44 xl:max-2xl:w-40">
+      <Suspense fallback={null}>
+        <HomeThemePreview />
+      </Suspense>
+    </div>
+  );
 
   useEffect(() => {
     if (!sticky) {
@@ -849,22 +867,26 @@ export function AppNavBar({ sticky = true }) {
   return (
     <>
       <header ref={navRef} className={`relative w-full`}>
-        <div className="flex xl:hidden w-full py-4 pl-4 pr-18 items-center justify-between gap-6">
+        <div
+          className={`flex xl:hidden w-full py-4 pl-4 items-center justify-between ${themeControl ? 'pr-16 gap-4' : 'pr-18 gap-6'}`}
+        >
           <MobileNavMenu
             navItems={navItems}
             openModal={openModal}
             selectedFlag={selectedFlag}
             starCount={starCount}
           />
+          {themeControl}
         </div>
         <div
           className={`absolute ${
             stuck && sticky
               ? `xl:fixed shadow-sm bg-linear-to-r ${SURFACE.navGlass} backdrop-blur-sm animate-slide-in top-0 p-4`
               : `translate-y-2 px-4 pt-4 pb-6`
-          } z-40 w-full lg:px-10 hidden xl:flex items-center justify-between`}
+          } z-40 w-full ${themeControl ? '2xl:px-10' : 'lg:px-10'} hidden xl:flex items-center justify-between`}
         >
           <DesktopNavMenu
+            themeControl={themeControl}
             navItems={navItems}
             openModal={openModal}
             selectedFlag={selectedFlag}

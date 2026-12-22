@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+// biome-ignore lint/correctness/noUnusedImports: <TODO>
+import React, { useEffect, useState } from 'react';
 import { FaStar } from 'react-icons/fa';
 import {
   BODY_SMALL,
@@ -10,7 +10,6 @@ import {
   SURFACE,
 } from '@/component/styles/typography';
 import { getGitHubStarCount } from '@/utils/github-star-helper';
-import { HomeThemePreview } from './HomeThemePreview';
 import '../styles/tailwind.css';
 
 const formatStarCount = (count: number) => {
@@ -19,9 +18,6 @@ const formatStarCount = (count: number) => {
 };
 
 export function CloudBanner() {
-  const pathname = usePathname();
-  // Next rewrites the public root to the CMS home page.
-  const preview = pathname === '/' || pathname === '/home';
   const [starCount, setStarCount] = useState(0);
 
   useEffect(() => {
@@ -35,36 +31,31 @@ export function CloudBanner() {
   return (
     <div
       className={`
-        relative z-10 w-full flex items-center px-4
-        ${preview ? 'justify-between gap-2 py-2 md:justify-center' : 'flex-col justify-center py-3 lg:flex-row'}
+        relative z-10 w-full flex flex-col items-center justify-center
+        py-3 px-4
         ${SURFACE.cloudBanner}
         border-b
-        lg:pl-8 lg:pr-10
+        lg:flex-row lg:pl-8 lg:pr-10
       `}
     >
       <div
-        className={
-          preview
-            ? 'md:min-h-12 flex items-center'
-            : 'flex items-center mt-[0.3rem] mb-2 lg:mb-0'
-        }
+        className="
+          flex items-center mt-[0.3rem] mb-2
+          lg:mb-0
+        "
       >
         <Link
-          className={`${BODY_SMALL} ${SUBTLE_LINK} pr-2 flex items-center gap-1 ${preview ? 'min-h-11' : ''}`}
+          className={`${BODY_SMALL} ${SUBTLE_LINK} pr-2 flex items-center gap-1`}
           href={`https://github.com/tinacms/tinacms`}
           target="_blank"
           rel="noopener noreferrer"
         >
-          <span
-            className={
-              preview
-                ? 'hidden items-center gap-1 sm:flex'
-                : 'flex items-center gap-1'
-            }
-          >
-            Loving Tina? <FaStar className="ml-1" /> us on GitHub
-          </span>
-          {preview && <span className="sm:hidden">GitHub</span>}
+          Loving Tina?{' '}
+          <FaStar
+            className="ml-1
+        "
+          />{' '}
+          us on GitHub
           <span className="flex items-center">
             <svg
               className="w-5 h-5"
@@ -79,21 +70,12 @@ export function CloudBanner() {
               />
             </svg>
 
-            {(!preview || starCount > 0) && (
-              <span className={preview ? 'ml-1 hidden sm:inline' : 'ml-1'}>
-                {formatStarCount(starCount)}
-              </span>
+            {starCount > 0 && (
+              <span className="ml-1">{formatStarCount(starCount)}</span>
             )}
           </span>
         </Link>
       </div>
-      {preview && (
-        <div className="h-12 w-44 shrink-0 md:absolute md:right-10">
-          <Suspense fallback={null}>
-            <HomeThemePreview />
-          </Suspense>
-        </div>
-      )}
     </div>
   );
 }

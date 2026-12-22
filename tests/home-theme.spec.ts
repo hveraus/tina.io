@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-const theme = (page: Page) => page.getByRole('group', { name: 'Color theme' });
+const theme = (page: Page) =>
+  page.locator('header').getByRole('group', { name: 'Color theme' });
 
 const expectTheme = async (page: Page, name: 'Light' | 'Dark') => {
   await expect(theme(page).getByRole('button', { pressed: true })).toHaveText(
@@ -55,12 +56,37 @@ test('both homepage themes fit phones, tablets and desktop', async ({
   for (const name of ['Light', 'Dark'] as const) {
     await theme(page).getByText(name).click();
     await expectTheme(page, name);
-    for (const width of [320, 390, 768, 1024, 1440]) {
+    for (const width of [320, 390, 768, 1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
+      await expect(
+        page.getByRole('group', { name: 'Color theme' }),
+      ).toHaveCount(1);
       await expect(theme(page)).toBeInViewport({ ratio: 1 });
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
         .toBeLessThanOrEqual(width);
     }
   }
+});
+
+test('the desktop theme control stays beside the language picker on scroll', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const nav = page
+    .locator('header nav')
+    .filter({ has: page.getByRole('group', { name: 'Color theme' }) });
+  const flag = nav.getByRole('button', { name: 'Change language' });
+  await expect(flag).toBeVisible();
+  const flagBox = await flag.boundingBox();
+  const switchBox = await theme(page).boundingBox();
+  expect(switchBox.x).toBeGreaterThan(flagBox.x + flagBox.width);
+  await page.mouse.wheel(0, 600);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(400);
+  await expect(theme(page)).toBeInViewport({ ratio: 1 });
+  await theme(page).getByText('Dark').click();
+  await expectTheme(page, 'Dark');
 });
